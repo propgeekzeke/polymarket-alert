@@ -33,8 +33,8 @@ EDIT_MIN_GAP = 8         # seconds between Discord message edits per position
 UNIT       = 1000        # 1u = to-win $1k on favorites (>50c), risk $1k on dogs
 SIZE_CAP   = 2.0         # max units
 # Watch-only: still graded in the weekly self-grade, but never pinged (incl. consensus)
-WATCH_WALLETS = {"0x076daa87c4fe1a85402a9b6b8e0a866224388d4c",   # #Sharp076d: watch until ~Dec 9 (30d CLV/ROI slump)
-                 "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563"}   # #Whale2c33: watch from 2026-11-16 - beats close but pre-game ROI < 0 in NBA/soccer/tennis
+WATCH_WALLETS = {"0x076daa87c4fe1a85402a9b6b8e0a866224388d4c"}   # #Sharp076d: watch until ~Dec 9 (30d CLV/ROI slump)
+# #Whale2c33 off watch 2026-11-30: MLB-only allow-list (63% beat / +0.96% / +7.9%, n=166); everything else silent
 MIN_SIZE = 10000
 CONSENSUS_MIN = 1000     # any tracked-wallet pre-game BUY >= this counts toward consensus
 TAIL_OK_PP = 1.0         # current price within this of entry -> tailable
@@ -68,7 +68,8 @@ WALLET_ALLOW_SPORTS = {
     "0x924379a79c64b77ad5816ad362122a5f6228658e": ("NFL", "Soccer"),       # #KchTemp (2026-11-26): CFB dropped (51% beat lifetime), soccer added (59% / +0.77% / +6.7%, n=181)
     "0x5e6e2c3f06686f2607b86c90e35f536e81a1be00": ("NBA", "Esports"),      # #drainedandpoor: esports added 2026-11-26 (64% beat / +0.96% / +3.8%, n=504)
     "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc": ("NFL",),          # #justwins: NBA -$580k lifetime, CBB -$127k
-    "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": ("NFL", "CFB", "MLB"),   # MLB added 2026-11-26 (67% / +1.61% / +27%, n=111);   # #forecastication4: CFB lifetime 64% beat / +1.02% CLV / +18% ROI added 2026-11-10;          # #forecastication4: soccer 56% / NBA 58% beat, CFB flat CLV
+    "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": ("NFL", "CFB", "MLB"),   # #forecastication4: CFB added 2026-11-10, MLB added 2026-11-26 (67% / +1.61% / +27%, n=111)
+    "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563": ("MLB",),                 # #Whale2c33: MLB only, approved 2026-11-30
 }
 
 WALLET_BLOCK = {
@@ -1464,6 +1465,8 @@ def grade_wallet_sports(w, floor, only_sports=None, recent_days=45):
 DECISIONS = {
     # 2026-11-26: high-frequency $86M-volume trader (-$1.7M lifetime) on both sides of everything - not linked to mde4life1986
     "0x54ce7dd357766fc3255645e55ef41edd51cc9f80|0xdc41c39b95453c943174f369926018f6963bdd7e|cp": "no",
+    # 2026-11-30: keep KchTemp NFL pinging (beats close 66% / +1.04%, n=106, despite -1.0% ROI)
+    "0x924379a79c64b77ad5816ad362122a5f6228658e|NFL|drop": "no",
 }
 _SPORT_SLUG = {"NFL": "nfl-aa-bb-2026-01-01", "CFB": "cfb-aa-bb-2026-01-01", "NBA": "nba-aa-bb-2026-01-01",
                "NHL": "nhl-aa-bb-2026-01-01", "MLB": "mlb-aa-bb-2026-01-01", "CBB": "cbb-aa-bb-2026-01-01",
