@@ -1465,8 +1465,8 @@ def grade_wallet_sports(w, floor, only_sports=None, recent_days=45):
 DECISIONS = {
     # 2026-11-26: high-frequency $86M-volume trader (-$1.7M lifetime) on both sides of everything - not linked to mde4life1986
     "0x54ce7dd357766fc3255645e55ef41edd51cc9f80|0xdc41c39b95453c943174f369926018f6963bdd7e|cp": "no",
-    # 2026-11-30: keep KchTemp NFL pinging (beats close 66% / +1.04%, n=106, despite -1.0% ROI)
-    "0x924379a79c64b77ad5816ad362122a5f6228658e|NFL|drop": "no",
+    # 2026-11-30: keep KchTemp NFL pinging for now; drop question snoozed - re-ask at the Dec 7 weekly run
+    "0x924379a79c64b77ad5816ad362122a5f6228658e|NFL|drop": "no-until:2026-12-07",
 }
 _SPORT_SLUG = {"NFL": "nfl-aa-bb-2026-01-01", "CFB": "cfb-aa-bb-2026-01-01", "NBA": "nba-aa-bb-2026-01-01",
                "NHL": "nhl-aa-bb-2026-01-01", "MLB": "mlb-aa-bb-2026-01-01", "CBB": "cbb-aa-bb-2026-01-01",
@@ -1480,7 +1480,12 @@ def sport_is_pinged(w, sp):
 
 
 def _decided(w, sp, action):
-    return DECISIONS.get(f"{w}|{sp}|{action}") == "no"
+    v = DECISIONS.get(f"{w}|{sp}|{action}")
+    if v == "no":
+        return True
+    if isinstance(v, str) and v.startswith("no-until:"):   # snoozed: suppressed until that UTC date
+        return datetime.now(timezone.utc).date().isoformat() < v.split(":", 1)[1]
+    return False
 
 
 def _fmt_grade(sp, v):
