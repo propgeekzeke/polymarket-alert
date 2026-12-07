@@ -1421,21 +1421,23 @@ REC_BAR = {"n": 300, "t": 2.5, "top5": 0.20, "recent_n": 8}
 HALF_SIZE = set()   # wallets admitted on the track-record path -> units * 0.5
 
 
-def _wallet_positions(w):
+def _wallet_positions(w, cap=None):
     keep = {"asset", "conditionId", "eventSlug", "title", "outcome", "avgPrice", "totalBought", "cashPnl", "first_entry_at", "status"}
     seen = {}
     for st in ("OPEN", "REDEEMABLE", "CLOSED"):
         # the OPEN list also returns unredeemed resolved positions -> dedupe by token so losses aren't counted twice
-        for r in _dapi("positions", {"user": w, "status": st, "limit": 1000}, max_rows=40000, timeout=40, keep=keep):
+        for r in _dapi("positions", {"user": w, "status": st, "limit": 1000}, max_rows=min(40000, cap + 1000) if cap else 40000, timeout=40, keep=keep):
             seen.setdefault(r.get("asset"), r)
+        if cap and len(seen) > cap:   # tens of thousands of positions = market-making bot, and grading one can exhaust memory
+            raise ValueError(f"{len(seen)}+ positions - bot-scale account, skipped")
     return list(seen.values())
 
 
-def grade_wallet_sports(w, floor, only_sports=None, recent_days=45):
+def grade_wallet_sports(w, floor, only_sports=None, recent_days=45, max_pos=None):
     """-> {sport: {"life": {...}, "recent": {...}, "pass_life": bool, "pass_recent": bool}}"""
     now = time.time(); cut = now - recent_days * 86400
     pos = []
-    for p in _wallet_positions(w):
+    for p in _wallet_positions(w, cap=max_pos):
         ev = p.get("eventSlug") or ""; sp = _sport_of(ev)
         cost = (p.get("totalBought") or 0) * (p.get("avgPrice") or 0)
         if sp == "Other" or cost < floor or not 0.03 < (p.get("avgPrice") or 0) < 0.97:
@@ -1623,7 +1625,7 @@ def discover_new(days=45, max_grade=15):
         if life <= 0 or age < 90:
             continue
         try:
-            grades = grade_wallet_sports(w, max(1000, 0.2 * avg))
+            grades = grade_wallet_sports(w, max(1000, 0.2 * avg), max_pos=45000)
         except Exception as e:
             print(f"discover grade error {w}: {e}", flush=True); continue
         ok = [sp for sp, v in grades.items() if v["pass_life"] and v["pass_recent"]]
