@@ -1414,6 +1414,11 @@ def run_discovery(post=True, days=45):
 # grade in a few minutes. Entry = the position's average price; pre-game = first entry before kickoff.
 GRADE_FLOOR_FRAC = 0.25   # only bets >= 25% of the wallet's alert size (his real plays) are graded
 BAR = {"life_n": 20, "life_beat": 58, "recent_n": 8, "recent_beat": 55}
+# Track-record path (2026-12-07): long-record pre-game winners who DON'T beat the close. ROI alone is noisy, so the bar is
+# statistical: >= 300 settled pre-game bets in the sport, per-bet return t-stat >= 2.5, profit not carried by 5 big wins,
+# and still winning over the last 45 days. Wallets admitted this way are sized at half (HALF_SIZE).
+REC_BAR = {"n": 300, "t": 2.5, "top5": 0.20, "recent_n": 8}
+HALF_SIZE = set()   # wallets admitted on the track-record path -> units * 0.5
 
 
 def _wallet_positions(w):
@@ -1458,14 +1463,21 @@ def grade_wallet_sports(w, floor, only_sports=None, recent_days=45):
     def summ(r):
         c = [x["clv"] for x in r if x["clv"] is not None]; s = [x for x in r if x["pnl"] is not None]
         st = sum(x["cost"] for x in s); pn = sum(x["pnl"] or 0 for x in s)
+        rets = [(x["pnl"] or 0) / x["cost"] for x in s if x["cost"] > 0]
+        tstat = (statistics.mean(rets) / statistics.stdev(rets) * len(rets) ** 0.5) if len(rets) >= 30 and statistics.stdev(rets) > 0 else None
+        wins = sorted(((x["pnl"] or 0) for x in s if (x["pnl"] or 0) > 0), reverse=True)
+        top5 = (sum(wins[:5]) / sum(wins)) if wins else None   # share of all winnings that came from the 5 biggest wins
         return {"avg": round(sum(x["cost"] for x in r) / len(r)) if r else 0, "n": len(c), "beat": round(100 * sum(1 for y in c if y > 0) / len(c)) if c else None,
-                "clv": round(statistics.median(c), 2) if c else None, "roi": round(100 * pn / st, 1) if st else None, "pnl": round(pn)}
+                "clv": round(statistics.median(c), 2) if c else None, "roi": round(100 * pn / st, 1) if st else None, "pnl": round(pn),
+                "ns": len(s), "t": round(tstat, 2) if tstat is not None else None, "top5": round(top5, 2) if top5 is not None else None}
     out = {}
     for sp, r in by.items():
         L, R = summ(r), summ([x for x in r if x["recent"]])
         pl = bool(L["n"] >= BAR["life_n"] and L["beat"] is not None and L["beat"] >= BAR["life_beat"] and L["clv"] > 0 and (L["roi"] or 0) > 0)
         pr = bool(R["n"] >= BAR["recent_n"] and R["beat"] is not None and R["beat"] >= BAR["recent_beat"] and R["clv"] > 0)
-        out[sp] = {"life": L, "recent": R, "pass_life": pl, "pass_recent": pr,
+        rec = bool(L["ns"] >= REC_BAR["n"] and (L["t"] or 0) >= REC_BAR["t"] and (L["roi"] or 0) > 0 and L["top5"] is not None
+                   and L["top5"] <= REC_BAR["top5"] and R["ns"] >= REC_BAR["recent_n"] and (R["roi"] or 0) > 0)
+        out[sp] = {"life": L, "recent": R, "pass_life": pl, "pass_recent": pr, "pass_record": rec,
                    "recent_thin": R["n"] < BAR["recent_n"]}
     return out
 
@@ -1501,7 +1513,10 @@ def _fmt_grade(sp, v):
     L, R = v["life"], v["recent"]
     rec = f"last 45d {R['beat']}% / {R['clv']:+.2f}% (n={R['n']})" if R["n"] else "last 45d: no bets"
     roi = f"{L['roi']:+.1f}%" if L["roi"] is not None else "n/a"
-    return f"**{sp}** lifetime {L['beat']}% beat / {L['clv']:+.2f}% CLV / {roi} ROI (n={L['n']}) · {rec}"
+    base = f"**{sp}** lifetime {L['beat']}% beat / {L['clv']:+.2f}% CLV / {roi} ROI (n={L['n']}) · {rec}"
+    if v.get("pass_record") and not (v["pass_life"] and v["pass_recent"]):
+        base += f" · TRACK-RECORD path: {L['ns']} settled bets, t={L['t']}, top-5 wins = {round(100 * L['top5'])}% of winnings, last 45d ROI {R['roi']:+.1f}% — half size"
+    return base
 
 
 def review_roster():
@@ -1521,7 +1536,7 @@ def review_roster():
         detail[label] = grades
         pinged = [sp for sp in grades if sport_is_pinged(w, sp)]
         if w in WATCH_WALLETS:
-            ok = [sp for sp, v in grades.items() if v["pass_life"] and v["pass_recent"] and not _decided(w, sp, "enable")]
+            ok = [sp for sp, v in grades.items() if ((v["pass_life"] and v["pass_recent"]) or v.get("pass_record")) and not _decided(w, sp, "enable")]
             if ok:
                 actions.append({"type": "enable", "wallet": w, "label": label, "sports": ok,
                                 "why": [_fmt_grade(sp, grades[sp]) for sp in ok]})
@@ -1587,7 +1602,17 @@ def discover_new(days=45, max_grade=15):
             continue
         stage1.append((pnl / cost * min(1, len(st) / 100), w, cost / len(st)))
     out = []
-    for _, w, avg in sorted(stage1, reverse=True)[:max_grade]:
+    ranked = sorted(stage1, reverse=True)
+    picks = ranked[:max_grade]
+    # track-record path: also grade the biggest all-time sports winners that cleared stage 1 (they rarely top a 45-day ROI sort)
+    try:
+        alltime = {(r.get("user_id") or "").lower(): r.get("pnl") or 0
+                   for r in _dapi("leaderboard", {"time_period": "all", "category": "sports", "sort_by": "PNL", "limit": 100}, max_rows=300)}
+    except Exception:
+        alltime = {}
+    have = {x[1] for x in picks}
+    picks += sorted([x for x in ranked if x[1] not in have and alltime.get(x[1], 0) > 0], key=lambda x: -alltime[x[1]])[:6]
+    for _, w, avg in picks:
         try:
             pts = (requests.get(DAPI + "user-pnl", params={"user": w, "interval": "all", "fidelity": "1d"}, timeout=20).json().get("data") or {}).get("points") or []
         except Exception:
@@ -1602,10 +1627,14 @@ def discover_new(days=45, max_grade=15):
         except Exception as e:
             print(f"discover grade error {w}: {e}", flush=True); continue
         ok = [sp for sp, v in grades.items() if v["pass_life"] and v["pass_recent"]]
+        path = "clv"
+        if not ok:
+            ok = [sp for sp, v in grades.items() if v.get("pass_record")]
+            path = "record"
         if not ok:
             continue
         sport_avg = sum(grades[sp]["life"]["avg"] * grades[sp]["life"]["n"] for sp in ok) / max(1, sum(grades[sp]["life"]["n"] for sp in ok))
-        out.append({"type": "new", "wallet": w, "label": cands[w]["name"] or w[:10], "sports": ok,
+        out.append({"type": "new", "wallet": w, "label": cands[w]["name"] or w[:10], "sports": ok, "path": path,
                     "life_pnl": round(life), "age": round(age), "threshold": int(round(0.8 * sport_avg, -2)),
                     "why": [_fmt_grade(sp, grades[sp]) for sp in ok]})
     return out, {"scanned": len(cands), "stage1": len(stage1)}
@@ -1633,7 +1662,8 @@ def run_weekly(post=True):
                 head = f"Turn {a['label']} back on (watch → active) for {', '.join(a['sports'])}"
             elif a["type"] == "new":
                 head = (f"ADD **{a['label']}** for {', '.join(a['sports'])} — lifetime ${a['life_pnl']:+,}, account {a['age']}d old, "
-                        f"alert threshold ~${a['threshold']:,} · <https://polymarket.com/profile/{a['wallet']}>")
+                        f"alert threshold ~${a['threshold']:,}{' · TRACK-RECORD path (wins without beating the close) - half size' if a.get('path') == 'record' else ''}"
+                        f" · <https://polymarket.com/profile/{a['wallet']}>")
             else:
                 head = f"Possible bait / linked account on {a['label']}"
             L.append(f"**{i}.** {icon.get(a['type'], '')} {head}")
@@ -1957,7 +1987,9 @@ def avg_bet(wallet):
 def units_for(wallet, size):
     """Skip until he's at his average bet, then 1u per 1x average, capped at SIZE_CAP (rounded to 0.1u)."""
     r = size / avg_bet(wallet)
-    return 0.0 if r < 1 else round(min(r, SIZE_CAP), 1)
+    if r < 1:
+        return 0.0
+    return round(min(r, SIZE_CAP) * (0.5 if wallet in HALF_SIZE else 1.0), 1)
 
 
 def bet_dollars(units, price):
