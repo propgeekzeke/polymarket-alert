@@ -21,6 +21,10 @@ WALLETS = {
     # Discovery scan 2026-11-09 (first weekly run): only wallet of 357 to clear the bar
     "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc": "#justwins",         # re-added NFL-only 2026-11-10: NFL lifetime 62% beat / +0.93% CLV / +22% ROI (n=48); NBA lost $580k
     "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": "#forecastication4", # NFL 82% beat / +2.5% med CLV / +24.6% ROI (n=73, since Jul 20); avg $2.6k; NFL only
+    # Weekly discovery 2026-12-07 (351 scanned), approved 2026-12-07
+    "0xa3fec54e1310fb6a05191420c9d44df4087caac5": "#tian888",          # NBA 58% beat / +1.00% CLV / +11.5% ROI (n=84); soccer 59% / +1.02% / +37.6% (n=41); $217k life, 140d old
+    "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": "#surfandturf",      # NBA 60% / +0.72% / +16.6% (n=181); CFB 81% / +1.67% / +22.3% (n=32); esports 74% / +0.99% / +26.8% (n=38); $406k
+    "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51": "#bijiben3",         # NBA 61% beat / +0.98% CLV / +47.1% ROI (n=33); $58k life - small sample
 }
 
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
@@ -52,6 +56,9 @@ WALLET_MIN_SIZE = {
     "0x5e6e2c3f06686f2607b86c90e35f536e81a1be00": 11000,  # #drainedandpoor (NBA avg $13.7k)
     "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc": 29000,  # #justwins (NFL avg ~$38k)
     "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": 2050,   # #forecastication4 (NFL avg $2,560 -> 1u at $2,560, 2u at $5,125)
+    "0xa3fec54e1310fb6a05191420c9d44df4087caac5": 6600,   # #tian888
+    "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": 59400,  # #surfandturf
+    "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51": 4100,   # #bijiben3
 }
 
 # Per-wallet sport block-list (event-slug prefixes). Sharp076d: soccer edge only - his tennis is
@@ -60,16 +67,20 @@ _TENNIS  = ("atp-", "wta-")
 _ESPORTS = ("lol-", "cs-", "cs2-", "val-", "dota-", "esports-", "r6-", "rl-")
 # Sport-name blocks (for sports without a fixed slug prefix, e.g. soccer)
 WALLET_BLOCK_SPORTS = {
+    "0xf0318c32136c2db7fec88b84869aee6a1106c80c": ("Soccer",),   # #BreakTheBank: soccer dropped 2026-12-07 (last 45d 54% beat, n=35; lifetime ROI only +1.4%)
 }
 
 # Allow-lists: if a wallet is listed here, ONLY these sports (_sport_of buckets) ever ping.
 WALLET_ALLOW_SPORTS = {
     "0x54ce7dd357766fc3255645e55ef41edd51cc9f80": ("CFB", "NFL"),   # #mde4life1986: NBA 38% beat
-    "0x924379a79c64b77ad5816ad362122a5f6228658e": ("NFL", "Soccer"),       # #KchTemp (2026-11-26): CFB dropped (51% beat lifetime), soccer added (59% / +0.77% / +6.7%, n=181)
+    "0x924379a79c64b77ad5816ad362122a5f6228658e": ("Soccer",),              # #KchTemp: NFL dropped 2026-12-07 (beats close 66% but -4.4% ROI, n=114); CFB dropped 2026-11-26
     "0x5e6e2c3f06686f2607b86c90e35f536e81a1be00": ("NBA", "Esports"),      # #drainedandpoor: esports added 2026-11-26 (64% beat / +0.96% / +3.8%, n=504)
     "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc": ("NFL",),          # #justwins: NBA -$580k lifetime, CBB -$127k
-    "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": ("NFL", "CFB", "MLB"),   # #forecastication4: CFB added 2026-11-10, MLB added 2026-11-26 (67% / +1.61% / +27%, n=111)
-    "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563": ("MLB",),                 # #Whale2c33: MLB only, approved 2026-11-30
+    "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": ("NFL", "CFB", "MLB", "Soccer", "CBB"),   # #forecastication4: soccer (59% / +0.85% / +8.9%, n=263) + CBB (61% / +1.09% / +5.4%, n=33) added 2026-12-07
+    "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563": ("MLB", "Esports"),       # #Whale2c33: MLB 2026-11-30; esports added 2026-12-07 (58% / +0.74% / +5.4%, n=253)
+    "0xa3fec54e1310fb6a05191420c9d44df4087caac5": ("NBA", "Soccer"),        # #tian888
+    "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": ("NBA", "CFB", "Esports"),# #surfandturf
+    "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51": ("NBA",),                 # #bijiben3
 }
 
 WALLET_BLOCK = {
@@ -1465,8 +1476,6 @@ def grade_wallet_sports(w, floor, only_sports=None, recent_days=45):
 DECISIONS = {
     # 2026-11-26: high-frequency $86M-volume trader (-$1.7M lifetime) on both sides of everything - not linked to mde4life1986
     "0x54ce7dd357766fc3255645e55ef41edd51cc9f80|0xdc41c39b95453c943174f369926018f6963bdd7e|cp": "no",
-    # 2026-11-30: keep KchTemp NFL pinging for now; drop question snoozed - re-ask at the Dec 7 weekly run
-    "0x924379a79c64b77ad5816ad362122a5f6228658e|NFL|drop": "no-until:2026-12-07",
 }
 _SPORT_SLUG = {"NFL": "nfl-aa-bb-2026-01-01", "CFB": "cfb-aa-bb-2026-01-01", "NBA": "nba-aa-bb-2026-01-01",
                "NHL": "nhl-aa-bb-2026-01-01", "MLB": "mlb-aa-bb-2026-01-01", "CBB": "cbb-aa-bb-2026-01-01",
