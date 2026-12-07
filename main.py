@@ -1417,7 +1417,7 @@ BAR = {"life_n": 20, "life_beat": 58, "recent_n": 8, "recent_beat": 55}
 # Track-record path (2026-12-07): long-record pre-game winners who DON'T beat the close. ROI alone is noisy, so the bar is
 # statistical: >= 300 settled pre-game bets in the sport, per-bet return t-stat >= 2.5, profit not carried by 5 big wins,
 # and still winning over the last 45 days. Wallets admitted this way are sized at half (HALF_SIZE).
-REC_BAR = {"n": 300, "t": 2.5, "top5": 0.20, "recent_n": 8}
+REC_BAR = {"n": 300, "t": 2.5, "top5": 0.20, "recent_n": 8, "max_roi": 25}   # ROI above max_roi over 300+ bets = in-play trading inside "pre-game" positions (Sharp076d soccer/tennis showed +58%), not a tailable flat bettor
 HALF_SIZE = set()   # wallets admitted on the track-record path -> units * 0.5
 
 
@@ -1477,7 +1477,7 @@ def grade_wallet_sports(w, floor, only_sports=None, recent_days=45, max_pos=None
         L, R = summ(r), summ([x for x in r if x["recent"]])
         pl = bool(L["n"] >= BAR["life_n"] and L["beat"] is not None and L["beat"] >= BAR["life_beat"] and L["clv"] > 0 and (L["roi"] or 0) > 0)
         pr = bool(R["n"] >= BAR["recent_n"] and R["beat"] is not None and R["beat"] >= BAR["recent_beat"] and R["clv"] > 0)
-        rec = bool(L["ns"] >= REC_BAR["n"] and (L["t"] or 0) >= REC_BAR["t"] and (L["roi"] or 0) > 0 and L["top5"] is not None
+        rec = bool(L["ns"] >= REC_BAR["n"] and (L["t"] or 0) >= REC_BAR["t"] and 0 < (L["roi"] or 0) <= REC_BAR["max_roi"] and L["top5"] is not None
                    and L["top5"] <= REC_BAR["top5"] and R["ns"] >= REC_BAR["recent_n"] and (R["roi"] or 0) > 0)
         out[sp] = {"life": L, "recent": R, "pass_life": pl, "pass_recent": pr, "pass_record": rec,
                    "recent_thin": R["n"] < BAR["recent_n"]}
@@ -1490,6 +1490,8 @@ def grade_wallet_sports(w, floor, only_sports=None, recent_days=45, max_pos=None
 DECISIONS = {
     # 2026-11-26: high-frequency $86M-volume trader (-$1.7M lifetime) on both sides of everything - not linked to mde4life1986
     "0x54ce7dd357766fc3255645e55ef41edd51cc9f80|0xdc41c39b95453c943174f369926018f6963bdd7e|cp": "no",
+    # 2026-12-07: market maker (20k+ fills / 30d, buys both sides on 40% of its markets) - not linked to bijiben3
+    "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51|0x84cfffc3f16dcc353094de30d4a45226eccd2f63|cp": "no",
 }
 _SPORT_SLUG = {"NFL": "nfl-aa-bb-2026-01-01", "CFB": "cfb-aa-bb-2026-01-01", "NBA": "nba-aa-bb-2026-01-01",
                "NHL": "nhl-aa-bb-2026-01-01", "MLB": "mlb-aa-bb-2026-01-01", "CBB": "cbb-aa-bb-2026-01-01",
