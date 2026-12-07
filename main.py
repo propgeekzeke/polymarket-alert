@@ -25,6 +25,9 @@ WALLETS = {
     "0xa3fec54e1310fb6a05191420c9d44df4087caac5": "#tian888",          # NBA 58% beat / +1.00% CLV / +11.5% ROI (n=84); soccer 59% / +1.02% / +37.6% (n=41); $217k life, 140d old
     "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": "#surfandturf",      # NBA 60% / +0.72% / +16.6% (n=181); CFB 81% / +1.67% / +22.3% (n=32); esports 74% / +0.99% / +26.8% (n=38); $406k
     "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51": "#bijiben3",         # NBA 61% beat / +0.98% CLV / +47.1% ROI (n=33); $58k life - small sample
+    # Weekly re-run 2026-12-07 (evening), approved 2026-12-07
+    "0xe5b70fd855af9258d9463992e4f1ed7987905ee3": "#Mikal25",          # CFB 69% beat / +1.01% CLV / +26.6% ROI (n=36); last 45d 78% (n=27); $676k life - small sample
+    "0xfea31bc088000ff909be1dfd8d0e3f2c7ef2d227": "#ndb1",             # soccer 68% beat / +0.89% CLV / +10.4% ROI (n=154); last 45d 59% (n=17); $4.85M life
 }
 
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
@@ -59,6 +62,8 @@ WALLET_MIN_SIZE = {
     "0xa3fec54e1310fb6a05191420c9d44df4087caac5": 6600,   # #tian888
     "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": 59400,  # #surfandturf
     "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51": 4100,   # #bijiben3
+    "0xe5b70fd855af9258d9463992e4f1ed7987905ee3": 30700,  # #Mikal25
+    "0xfea31bc088000ff909be1dfd8d0e3f2c7ef2d227": 88500,  # #ndb1
 }
 
 # Per-wallet sport block-list (event-slug prefixes). Sharp076d: soccer edge only - his tennis is
@@ -79,8 +84,10 @@ WALLET_ALLOW_SPORTS = {
     "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": ("NFL", "CFB", "MLB", "Soccer", "CBB"),   # #forecastication4: soccer (59% / +0.85% / +8.9%, n=263) + CBB (61% / +1.09% / +5.4%, n=33) added 2026-12-07
     "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563": ("MLB", "Esports"),       # #Whale2c33: MLB 2026-11-30; esports added 2026-12-07 (58% / +0.74% / +5.4%, n=253)
     "0xa3fec54e1310fb6a05191420c9d44df4087caac5": ("NBA", "Soccer"),        # #tian888
-    "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": ("NBA", "CFB", "Esports"),# #surfandturf
+    "0x9f2fe025f84839ca81dd8e0338892605702d2ca8": ("CFB", "Esports"),       # #surfandturf: NBA dropped 2026-12-07 (on his $14.9k+ bets: 57% beat, last 45d 51%, n=53)
     "0xa18d2ec785c1fa0b0d12aca986eed3e9cd8d9b51": ("NBA",),                 # #bijiben3
+    "0xe5b70fd855af9258d9463992e4f1ed7987905ee3": ("CFB",),                 # #Mikal25
+    "0xfea31bc088000ff909be1dfd8d0e3f2c7ef2d227": ("Soccer",),              # #ndb1
 }
 
 WALLET_BLOCK = {
